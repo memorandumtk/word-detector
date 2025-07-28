@@ -1,30 +1,58 @@
-const SENSITIVE_KEYWORDS = ["email", "password", "key", "token", "api"];
+console.log('Credential Detector content script loaded.');
 
-function checkSensitiveInput(value: string): boolean {
-  return SENSITIVE_KEYWORDS.some(keyword =>
-    value.toLowerCase().includes(keyword)
-  );
+const keywords = ['email', 'pass', 'key', 'token', 'code', 'credential'];
+
+function checkInputValue(value: string) {
+  const lowerValue = value.toLowerCase();
+  return keywords.find(keyword => lowerValue.includes(keyword));
 }
 
-function handleInput(event: Event) {
-  const target = event.target as HTMLInputElement | HTMLTextAreaElement;
-  if (!target) return;
-  if (checkSensitiveInput(target.value)) {
-    alert("警告: 資格情報と思われる内容が入力されています。");
+function showWarning(message: string) {
+  if (document.getElementById('credential-warning-popup')) return;
+
+  const warning = document.createElement('div');
+  warning.id = 'credential-warning-popup';
+  warning.innerText = message;
+  warning.style.position = 'fixed';
+  warning.style.bottom = '10px';
+  warning.style.right = '10px';
+  warning.style.padding = '10px 15px';
+  warning.style.backgroundColor = 'red';
+  warning.style.color = 'white';
+  warning.style.fontSize = '14px';
+  warning.style.borderRadius = '8px';
+  warning.style.zIndex = '9999';
+
+  document.body.appendChild(warning);
+  console.warn(`Credential Detector: ${message}`);
+
+  setTimeout(() => {
+    warning.remove();
+  }, 5000);
+}
+
+function handleInputEvent(e: Event) {
+  const target = e.target as HTMLInputElement | HTMLTextAreaElement;
+  if (!target || !target.value) return;
+
+  const detected = checkInputValue(target.value)
+
+  if (detected) {
+    showWarning(`⚠️ "${detected}" が入力中のフィールドから検出されました!`);
   }
 }
 
-function addListeners() {
-  const inputs = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-    'input[type="text"], input[type="password"], textarea'
-  );
+function initListeners() {
+  const inputs = document.querySelectorAll('input, textarea');
   inputs.forEach(input => {
-    input.addEventListener("input", handleInput);
+    input.addEventListener('input', handleInputEvent);
   });
 }
 
-// ページ動的生成にも対応
-const observer = new MutationObserver(addListeners);
-observer.observe(document.body, { childList: true, subtree: true });
+initListeners();
 
-addListeners();
+// ページに動的に追加されるinput/textareaにも対応
+const observer = new MutationObserver(() => {
+  initListeners();
+});
+observer.observe(document.body, { childList: true, subtree: true });

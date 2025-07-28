@@ -8,9 +8,10 @@
     "watch": "tsc --watch",
     "lint": "eslint . --ext .ts",
     "format": "prettier --write .",
-    "copy-static": "mkdir -p dist && cp manifest.json dist/ && cp src/popup.html dist/",
-    "copy-js": "cp src/*.js dist/",
-    "prepare-dist": "npm run build && npm run copy-static && npm run copy-js",
+    "copy-static": "mkdir -p out && cp manifest.json out/ && cp src/popup.html out/",
+    "copy-js": "sh -c 'find src -maxdepth 1 -name \"*.js\" -print -quit | grep -q . && cp src/*.js dist/ || echo \"No .js files found in src directory. Skipping copy.\"'",
+    "copy-dist": "cp -r dist out",
+    "prepare-dist": "npm run build && npm run copy-static  && npm run copy-js && npm run copy-dist",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -18,6 +19,7 @@
   "license": "ISC",
   "description": "",
   "devDependencies": {
+    "@types/chrome": "^0.1.1",
     "typescript": "^5.8.3"
   }
 }
