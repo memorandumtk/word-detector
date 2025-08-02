@@ -2,6 +2,9 @@ console.log('Credential Detector content script loaded.');
 
 let keywords: string[] = ['email', 'pass', 'key', 'token', 'code', 'credential'];
 
+// Track words that have already triggered a warning
+const warnedWords = new Set<string>();
+
 // ストレージからキーワードを取得して更新
 function updateKeywords() {
   chrome.storage.sync.get({ alertWords: [] as string[] }, (data) => {
@@ -39,14 +42,24 @@ function showWarning(message: string) {
   }, 5000);
 }
 
+// Reset warnedWords when the page is loaded or navigated to
+function resetWarnings() {
+  warnedWords.clear();
+  console.log('Credential Detector: Warnings have been reset.');
+}
+
+// Call resetWarnings during initialization
+resetWarnings();
+
 function handleInputEvent(e: Event) {
   const target = e.target as HTMLInputElement | HTMLTextAreaElement;
   if (!target || !target.value) return;
 
-  const detected = checkInputValue(target.value)
+  const detected = checkInputValue(target.value);
 
-  if (detected) {
+  if (detected && !warnedWords.has(detected)) {
     showWarning(`⚠️ "${detected}" が入力中のフィールドから検出されました!`);
+    warnedWords.add(detected); // Mark the word as warned
   }
 }
 
