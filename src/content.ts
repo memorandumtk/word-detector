@@ -13,19 +13,19 @@ function updateKeywords() {
   });
 }
 
-function checkInputValue(value: string) {
+function checkInputValue(value: string): string[] {
   const lowerValue = value.toLowerCase();
-  return keywords.find(keyword => lowerValue.includes(keyword));
+  return keywords.filter(keyword => lowerValue.includes(keyword));
 }
 
-function showWarning(message: string) {
-  if (document.getElementById('credential-warning-popup')) return;
+function showWarning(message: string, keyword: string) {
+  const warningId = `credential-warning-popup-${keyword}`;
+  if (document.getElementById(warningId)) return; // Prevent duplicate warnings for the same keyword
 
   const warning = document.createElement('div');
-  warning.id = 'credential-warning-popup';
-  warning.innerText = message;
+  warning.id = warningId;
   warning.style.position = 'fixed';
-  warning.style.bottom = '10px';
+  warning.style.bottom = `${10 + warnedWords.size * 50}px`; // Offset each warning vertically
   warning.style.right = '10px';
   warning.style.padding = '10px 15px';
   warning.style.backgroundColor = 'red';
@@ -34,12 +34,41 @@ function showWarning(message: string) {
   warning.style.borderRadius = '8px';
   warning.style.zIndex = '9999';
 
+  // Add the warning message
+  const messageText = document.createElement('span');
+  messageText.innerText = message;
+  warning.appendChild(messageText);
+
+  // Add the "Remove" button as an "X" icon
+  const removeButton = document.createElement('button');
+  removeButton.innerText = '✖'; // Use the "X" icon
+  removeButton.style.marginLeft = '10px';
+  removeButton.style.padding = '5px';
+  removeButton.style.backgroundColor = 'transparent';
+  removeButton.style.color = 'white';
+  removeButton.style.border = 'none';
+  removeButton.style.fontSize = '16px';
+  removeButton.style.cursor = 'pointer';
+
+  // Add click event to remove the warning
+  removeButton.addEventListener('click', () => {
+    removeWarning(warningId);
+  });
+
+  warning.appendChild(removeButton);
+
   document.body.appendChild(warning);
   console.warn(`Credential Detector: ${message}`);
 
-  setTimeout(() => {
-    warning.remove();
-  }, 5000);
+}
+
+// Function to remove the warning
+function removeWarning(warningId: string) {
+  const warningElement = document.getElementById(warningId);
+  if (warningElement) {
+    warningElement.remove();
+    console.log(`Credential Detector: Warning with id "${warningId}" removed.`);
+  }
 }
 
 // Reset warnedWords when the page is loaded or navigated to
@@ -55,12 +84,14 @@ function handleInputEvent(e: Event) {
   const target = e.target as HTMLInputElement | HTMLTextAreaElement;
   if (!target || !target.value) return;
 
-  const detected = checkInputValue(target.value);
+  const detectedKeywords = checkInputValue(target.value);
 
-  if (detected && !warnedWords.has(detected)) {
-    showWarning(`⚠️ "${detected}" が入力中のフィールドから検出されました!`);
-    warnedWords.add(detected); // Mark the word as warned
-  }
+  detectedKeywords.forEach((keyword) => {
+    if (!warnedWords.has(keyword)) {
+      showWarning(`⚠️ "${keyword}" が入力中のフィールドから検出されました!`, keyword);
+      warnedWords.add(keyword);
+    }
+  });
 }
 
 function initListeners() {
