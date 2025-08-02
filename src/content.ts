@@ -81,21 +81,40 @@ function resetWarnings() {
 resetWarnings();
 
 function handleInputEvent(e: Event) {
-  const target = e.target as HTMLInputElement | HTMLTextAreaElement;
-  if (!target || !target.value) return;
+  const target = e.target as HTMLInputElement | HTMLTextAreaElement | HTMLElement;
 
-  const detectedKeywords = checkInputValue(target.value);
+  // Handle input for standard input/textarea elements
+  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+    if (!target.value) return;
 
-  detectedKeywords.forEach((keyword) => {
-    if (!warnedWords.has(keyword)) {
-      showWarning(`⚠️ "${keyword}" が入力中のフィールドから検出されました!`, keyword);
-      warnedWords.add(keyword);
-    }
-  });
+    const detectedKeywords = checkInputValue(target.value);
+
+    detectedKeywords.forEach((keyword) => {
+      if (!warnedWords.has(keyword)) {
+        showWarning(`⚠️ "${keyword}" が入力中のフィールドから検出されました!`, keyword);
+        warnedWords.add(keyword);
+      }
+    });
+  }
+
+  // Handle input for contenteditable elements
+  if (target instanceof HTMLElement && target.isContentEditable) {
+    const content = target.innerText.toLowerCase(); // Get the text content of the contenteditable element
+    const detectedKeywords = checkInputValue(content);
+
+    detectedKeywords.forEach((keyword) => {
+      if (!warnedWords.has(keyword)) {
+        showWarning(`⚠️ "${keyword}" が入力中のフィールドから検出されました!`, keyword);
+        warnedWords.add(keyword);
+      }
+    });
+  }
 }
 
 function initListeners() {
-  const inputs = document.querySelectorAll('input, textarea');
+  // Initialize listeners for input and textarea elements
+  // Also include contenteditable elements
+  const inputs = document.querySelectorAll('input, textarea, [contenteditable="true"]');
   inputs.forEach(input => {
     input.addEventListener('input', handleInputEvent);
   });
