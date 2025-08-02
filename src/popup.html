@@ -14,5 +14,16 @@
 <body>
   <h2>Credential Detector</h2>
   <p>この拡張機能は、入力フィールドに機密情報が入力された場合に警告を発します。</p>
+
+  <!-- 新しい単語を追加するUI -->
+  <label for="alert-word">アラート対象ワードを追加:</label>
+  <input type="text" id="alert-word" placeholder="単語を入力">
+  <button id="add-word">追加</button>
+
+  <!-- 現在のアラート対象ワードを表示 -->
+  <h3>現在のアラート対象ワード:</h3>
+  <ul id="word-list"></ul>
+
+  <script src="dist/popup.js"></script>
 </body>
 </html>

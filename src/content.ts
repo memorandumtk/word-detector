@@ -1,6 +1,14 @@
 console.log('Credential Detector content script loaded.');
 
-const keywords = ['email', 'pass', 'key', 'token', 'code', 'credential'];
+let keywords: string[] = ['email', 'pass', 'key', 'token', 'code', 'credential'];
+
+// ストレージからキーワードを取得して更新
+function updateKeywords() {
+  chrome.storage.sync.get({ alertWords: [] as string[] }, (data) => {
+    // keywords.splice(0, keywords.length, ...data.alertWords);
+    keywords.push(...data.alertWords.filter((word:string) => !keywords.includes(word)));
+  });
+}
 
 function checkInputValue(value: string) {
   const lowerValue = value.toLowerCase();
@@ -56,3 +64,14 @@ const observer = new MutationObserver(() => {
   initListeners();
 });
 observer.observe(document.body, { childList: true, subtree: true });
+
+// 初期化時にキーワードを更新
+updateKeywords();
+
+// ストレージの変更を監視
+chrome.storage.onChanged.addListener((changes, namespace) => {
+  console.log('Storage changed:', changes);
+  if (namespace === 'sync' && changes.alertWords) {
+    updateKeywords();
+  }
+});

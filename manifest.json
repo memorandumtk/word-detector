@@ -5,7 +5,8 @@
   "description": "Warns when sensitive keywords are entered into input fields.",
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "storage"
   ],
   "host_permissions": [
     "<all_urls>"
