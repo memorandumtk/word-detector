@@ -1,6 +1,26 @@
-console.log('Credential Detector content script loaded.');
+// Initial words for detection
+const initialWords = ['email', 'pass', 'key', 'token', 'code', 'credential']; // Use an array instead of a Set
 
-let keywords: string[] = ['email', 'pass', 'key', 'token', 'code', 'credential'];
+// Initialize chrome.storage only once
+chrome.storage.sync.get({ isCCInitialized: false }, (data) => {
+  if (!data.isCCInitialized) {
+    // Set initial words to alertWords in chrome.storage.sync
+    chrome.storage.sync.set({ alertWords: initialWords }, () => {
+      console.log('Initial alert words set:', initialWords);
+    });
+
+    // Mark as initialized
+    chrome.storage.sync.set({ isCCInitialized: true }, () => {
+      console.log('Extension initialized for the first time.');
+    });
+  } else {
+    console.log('Extension already initialized.');
+  }
+});
+
+// Rest of your code
+const keywords = new Set<string>();
+console.log('Credential Detector content script loaded.');
 
 // Track words that have already triggered a warning
 const warnedWords = new Set<string>();
@@ -8,14 +28,23 @@ const warnedWords = new Set<string>();
 // ストレージからキーワードを取得して更新
 function updateKeywords() {
   chrome.storage.sync.get({ alertWords: [] as string[] }, (data) => {
-    // keywords.splice(0, keywords.length, ...data.alertWords);
-    keywords.push(...data.alertWords.filter((word:string) => !keywords.includes(word)));
+    console.log('storage value:', data.alertWords);
+    keywords.clear(); // Clear existing keywords
+    data.alertWords.forEach((word: string) => {
+      keywords.add(word);
+    });
+    console.log('Updated keywords:', keywords);
   });
 }
 
-function checkInputValue(value: string): string[] {
+function checkInputValue(value: string): string | null {
   const lowerValue = value.toLowerCase();
-  return keywords.filter(keyword => lowerValue.includes(keyword));
+  for (const keyword of keywords) {
+    if (lowerValue.includes(keyword)) {
+      return keyword; // Return the first keyword found in the value
+    }
+  }
+  return null; // Return null if no keyword is found
 }
 
 function showWarning(message: string, keyword: string) {
@@ -87,27 +116,23 @@ function handleInputEvent(e: Event) {
   if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
     if (!target.value) return;
 
-    const detectedKeywords = checkInputValue(target.value);
+    const detectedKeyword = checkInputValue(target.value);
 
-    detectedKeywords.forEach((keyword) => {
-      if (!warnedWords.has(keyword)) {
-        showWarning(`⚠️ "${keyword}" が入力中のフィールドから検出されました!`, keyword);
-        warnedWords.add(keyword);
-      }
-    });
+    if (detectedKeyword && !warnedWords.has(detectedKeyword)) {
+      showWarning(`⚠️ "${detectedKeyword}" が入力中のフィールドから検出されました!`, detectedKeyword);
+      warnedWords.add(detectedKeyword);
+    }
   }
 
   // Handle input for contenteditable elements
   if (target instanceof HTMLElement && target.isContentEditable) {
     const content = target.innerText.toLowerCase(); // Get the text content of the contenteditable element
-    const detectedKeywords = checkInputValue(content);
+    const detectedKeyword = checkInputValue(content);
 
-    detectedKeywords.forEach((keyword) => {
-      if (!warnedWords.has(keyword)) {
-        showWarning(`⚠️ "${keyword}" が入力中のフィールドから検出されました!`, keyword);
-        warnedWords.add(keyword);
-      }
-    });
+    if (detectedKeyword && !warnedWords.has(detectedKeyword)) {
+      showWarning(`⚠️ "${detectedKeyword}" が入力中のフィールドから検出されました!`, detectedKeyword);
+        warnedWords.add(detectedKeyword);
+    }
   }
 }
 
