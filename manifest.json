@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Credential Detector",
+  "version": "1.0",
+  "description": "Warns when sensitive information is entered.",
+  "permissions": [],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["dist/content.js"]
+    }
+  ]
+}
